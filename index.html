@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Do Not Touch!</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background-color: #121212;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        #ui-layer {
+            text-align: center;
+            transition: transform 0.1s;
+            z-index: 10;
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 20px; pointer-events: none; }
+
+        #punchBtn {
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 8px #c0392b;
+            transition: transform 0.05s;
+            user-select: none;
+        }
+
+        #punchBtn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px #c0392b;
+        }
+
+        /* Physics Particles */
+        .shard {
+            position: absolute;
+            background: #e74c3c;
+            pointer-events: none;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .text-shard {
+            position: absolute;
+            color: #fff;
+            font-weight: bold;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <h1 id="status">Don't touch me please!</h1>
+        <button id="punchBtn">hey</button>
+    </div>
+
+    <script>
+        const btn = document.getElementById('punchBtn');
+        const status = document.getElementById('status');
+        const ui = document.getElementById('ui-layer');
+        
+        let health = 5;
+        const warnings = [
+            "I said don't!",
+            "Stop that right now.",
+            "Seriously, it's fragile.",
+            "ONE MORE TIME AND I SWEAR...",
+            "CRITICAL FAILURE"
+        ];
+
+        btn.addEventListener('click', (e) => {
+            health--;
+            
+            // Screen Shake
+            ui.style.transform = `translate(${Math.random()*20-10}px, ${Math.random()*20-10}px) rotate(${Math.random()*5-2.5}deg)`;
+            
+            if (health > 0) {
+                status.innerText = warnings[5 - health - 1];
+                btn.style.transform = `scale(${1 + (0.1 * (5-health))})`;
+            } else {
+                shatter(e.clientX, e.clientY);
+            }
+        });
+
+        function shatter(originX, originY) {
+            // Hide original UI
+            ui.style.display = 'none';
+            document.body.style.backgroundColor = "#000";
+
+            // Create explosion particles (The Physics)
+            const particleCount = 40;
+            for (let i = 0; i < particleCount; i++) {
+                createShard(originX, originY, '#e74c3c'); // Button pieces
+                if (i % 5 === 0) createShard(originX, originY, '#fff', true); // Text pieces
+            }
+
+            // Final message
+            setTimeout(() => {
+                const rip = document.createElement('div');
+                rip.style.color = "#333";
+                rip.innerHTML = "<h1>system_collapsed.exe</h1><p>Refesh to rebuild</p>";
+                rip.style.textAlign = "center";
+                document.body.appendChild(rip);
+            }, 1500);
+        }
+
+        function createShard(x, y, color, isText = false) {
+            const shard = document.createElement('div');
+            if (isText) {
+                shard.className = 'text-shard';
+                shard.innerText = "VOID";
+            } else {
+                shard.className = 'shard';
+                const size = Math.random() * 30 + 10;
+                shard.style.width = size + 'px';
+                shard.style.height = size + 'px';
+                shard.style.backgroundColor = color;
+            }
+
+            shard.style.left = x + 'px';
+            shard.style.top = y + 'px';
+            document.body.appendChild(shard);
+
+            // Physics Variables
+            let velocityX = (Math.random() - 0.5) * 30;
+            let velocityY = (Math.random() - 1) * 30; // Tend to go up first
+            let rotation = Math.random() * 360;
+            let rotationSpeed = (Math.random() - 0.5) * 20;
+            const gravity = 0.8;
+
+            function updatePhysics() {
+                velocityY += gravity;
+                x += velocityX;
+                y += velocityY;
+                rotation += rotationSpeed;
+
+                shard.style.transform = `translate(${x - originX}px, ${y - originY}px) rotate(${rotation}deg)`;
+                
+                // Remove if off screen to save memory
+                if (y < window.innerHeight + 100) {
+                    requestAnimationFrame(updatePhysics);
+                } else {
+                    shard.remove();
+                }
+            }
+
+            requestAnimationFrame(updatePhysics);
+        }
+    </script>
+</body>
+</html>
